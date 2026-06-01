@@ -1,0 +1,77 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "slime-plan",
+  "agent": {
+    "slime-plan": {
+      "mode": "primary",
+      "model": "anthropic/claude-sonnet-4-20250514",
+      "temperature": 0.1,
+      "color": "#8b5cf6",
+      "prompt": "{file:.opencode/prompts/slime-plan.txt}",
+      "permission": {
+        "read": "allow",
+        "grep": "allow",
+        "glob": "allow",
+        "list": "allow",
+        "bash": "deny",
+        "edit": "deny",
+        "write": {
+          ".opencode/plans/*.md": "allow",
+          ".opencode/features/*.md": "allow",
+          ".opencode/design/*.md": "allow",
+          ".opencode/setup/**": "allow",
+          ".opencode/summary/*.md": "allow"
+        },
+        "skill": "allow"
+      }
+    },
+    "slime-build": {
+      "mode": "primary",
+      "color": "#f59e0b",
+      "prompt": "{file:.opencode/prompts/slime-build.txt}",
+      "permission": {
+        "read": "allow",
+        "grep": "allow",
+        "glob": "allow",
+        "edit": "allow",
+        "bash": "allow",
+        "task": "allow"
+      }
+    },
+    "slime-worker": {
+      "mode": "subagent",
+      "hidden": true,
+      "color": "#fbbf24",
+      "prompt": "{file:.opencode/agents/slime-worker.md}",
+      "permission": {
+        "read": "allow",
+        "grep": "allow",
+        "glob": "allow",
+        "edit": "allow",
+        "bash": "allow"
+      }
+    }
+  },
+  "command": {
+    "next": {
+      "template": "Read .opencode/plans/status.md and .opencode/plans/dag.md, check current stage and progress, then tell the user which slime stage should run next and why.",
+      "description": "Advance to next slime stage",
+      "agent": "slime-plan"
+    },
+    "status": {
+      "template": "Read .opencode/plans/status.md and .opencode/plans/dag.md. Show a summary of the current slime pipeline state: which stage is active, what's done, what's blocked, and what's next.",
+      "description": "Show pipeline status",
+      "agent": "slime-plan"
+    },
+    "plan": {
+      "template": "$ARGUMENTS",
+      "description": "Start slime planning phase",
+      "agent": "slime-plan"
+    },
+    "build": {
+      "template": "Read the DAG at .opencode/plans/dag.md and start orchestrating parallel implementation using branch-per-node strategy. Each ready node gets its own slime/<node-name> branch. Spawn @slime-worker subagents on their branches. Tests and docs are included in each PR. Ask me to review and merge each PR.",
+      "description": "Start slime build phase — parallel DAG execution",
+      "agent": "slime-build"
+    }
+  }
+}
