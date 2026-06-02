@@ -1,7 +1,23 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "default_agent": "slime-plan",
+  "default_agent": "gate-keeper",
   "agent": {
+    "gate-keeper": {
+      "mode": "primary",
+      "color": "#6366f1",
+      "prompt": "{file:.opencode/prompts/gate-keeper.txt}",
+      "permission": {
+        "read": "allow",
+        "grep": "allow",
+        "glob": "allow",
+        "list": "allow",
+        "bash": "deny",
+        "edit": "deny",
+        "write": {
+          ".opencode/plans/status.md": "allow"
+        }
+      }
+    },
     "slime-plan": {
       "mode": "primary",
       "model": "anthropic/claude-sonnet-4-20250514",
@@ -50,18 +66,44 @@
         "edit": "allow",
         "bash": "allow"
       }
+    },
+    "slime-mobile-worker": {
+      "mode": "subagent",
+      "hidden": true,
+      "color": "#06b6d4",
+      "prompt": "{file:.opencode/agents/slime-mobile-worker.md}",
+      "permission": {
+        "read": "allow",
+        "grep": "allow",
+        "glob": "allow",
+        "edit": "allow",
+        "bash": "allow"
+      }
+    },
+    "code-quality-manager": {
+      "mode": "primary",
+      "color": "#10b981",
+      "prompt": "{file:.opencode/prompts/code-quality-manager.txt}",
+      "permission": {
+        "read": "allow",
+        "grep": "allow",
+        "glob": "allow",
+        "bash": "allow",
+        "edit": "deny",
+        "write": "deny"
+      }
     }
   },
   "command": {
     "next": {
       "template": "Read .opencode/plans/status.md and .opencode/plans/dag.md, check current stage and progress, then tell the user which slime stage should run next and why.",
       "description": "Advance to next slime stage",
-      "agent": "slime-plan"
+      "agent": "gate-keeper"
     },
     "status": {
       "template": "Read .opencode/plans/status.md and .opencode/plans/dag.md. Show a summary of the current slime pipeline state: which stage is active, what's done, what's blocked, and what's next.",
       "description": "Show pipeline status",
-      "agent": "slime-plan"
+      "agent": "gate-keeper"
     },
     "plan": {
       "template": "$ARGUMENTS",
@@ -69,8 +111,18 @@
       "agent": "slime-plan"
     },
     "build": {
-      "template": "Read the DAG at .opencode/plans/dag.md and start orchestrating parallel implementation using branch-per-node strategy. Each ready node gets its own slime/<node-name> branch. Spawn @slime-worker subagents on their branches. Tests and docs are included in each PR. Ask me to review and merge each PR.",
+      "template": "Read the DAG at .opencode/plans/dag.md and start orchestrating parallel implementation using branch-per-node strategy. Each ready node gets its own slime/<node-name> branch. Route to @slime-worker for shared/backend/frontend nodes, @slime-mobile-worker for mobile nodes. Tests and docs are included in each PR. After each PR is created, route to @code-quality-manager for review. Ask user to merge only after CQM approves.",
       "description": "Start slime build phase — parallel DAG execution",
+      "agent": "slime-build"
+    },
+    "review": {
+      "template": "Review the latest PRs or a specific PR for code quality. Read the PR diff, check against .opencode/code-quality-rules.md, leave comments on issues, approve when clean. Report back to the user.",
+      "description": "Review PRs for code quality",
+      "agent": "code-quality-manager"
+    },
+    "dag": {
+      "template": "Run `bash .opencode/scripts/dag-view.sh` to generate the DAG dashboard HTML. Then tell the user the file path so they can open it in a browser.",
+      "description": "Generate and open the DAG visualization",
       "agent": "slime-build"
     }
   }
